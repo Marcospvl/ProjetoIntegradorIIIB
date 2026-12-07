@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema Gerenciador de Tarefas Online</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f1f5f9; color: #0f172a; min-height: 100vh; }
+  .hidden { display: none !important; }
+  button { cursor: pointer; font: inherit; }
+  input, select, textarea { font: inherit; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #3b82f6; border-color: transparent; }
+  .btn { padding: 10px 16px; border: none; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 600; transition: .15s; }
+  .btn:hover { background: #2563eb; }
+  .btn-ghost { background: #e2e8f0; color: #0f172a; }
+  .btn-ghost:hover { background: #cbd5e1; }
+  .btn-danger { background: #ef4444; } .btn-danger:hover { background: #dc2626; }
+  .btn-sm { padding: 6px 10px; font-size: 13px; }
+
+  #auth-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .auth-card { background: #fff; padding: 32px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+  .auth-card h1 { font-size: 22px; margin-bottom: 6px; }
+  .auth-card p.sub { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 20px; background: #f1f5f9; padding: 4px; border-radius: 10px; }
+  .tabs button { flex: 1; padding: 8px; border: none; background: transparent; border-radius: 6px; font-weight: 600; color: #64748b; }
+  .tabs button.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+  .msg { padding: 10px; border-radius: 8px; font-size: 14px; margin-bottom: 14px; }
+  .msg.error { background: #fee2e2; color: #991b1b; }
+  .msg.success { background: #dcfce7; color: #166534; }
+
+  header { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 18px; }
+  header .user-info { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .view-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+  .view-header h2 { font-size: 22px; }
+  .view-header .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid #e2e8f0; }
+  .card h3 { font-size: 16px; margin-bottom: 6px; }
+  .card p { color: #64748b; font-size: 14px; margin-bottom: 10px; }
+  .card .meta { display: flex; gap: 12px; font-size: 12px; color: #64748b; flex-wrap: wrap; }
+  .card .meta span { background: #f1f5f9; padding: 4px 8px; border-radius: 6px; }
+  .card .actions { display: flex; gap: 6px; margin-top: 14px; }
+  .empty { text-align: center; padding: 40px; color: #94a3b8; background: #fff; border-radius: 12px; border: 1px dashed #cbd5e1; }
+
+  .kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .column { background: #e2e8f0; border-radius: 12px; padding: 12px; min-height: 200px; }
+  .column h3 { font-size: 14px; margin-bottom: 10px; padding: 4px 8px; display: flex; justify-content: space-between; align-items: center; }
+  .column h3 .count { background: #cbd5e1; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .column .task-list { display: flex; flex-direction: column; gap: 8px; min-height: 100px; }
+  .task { background: #fff; border-radius: 8px; padding: 12px; border: 1px solid #e2e8f0; cursor: grab; }
+  .task:active { cursor: grabbing; }
+  .task.dragging { opacity: .4; }
+  .task h4 { font-size: 14px; margin-bottom: 4px; }
+  .task .desc { font-size: 13px; color: #64748b; margin-bottom: 8px; }
+  .task .meta { font-size: 12px; color: #64748b; display: flex; gap: 8px; flex-wrap: wrap; }
+  .task .meta .deadline { color: #dc2626; font-weight: 600; }
+  .task .task-actions { display: flex; gap: 4px; margin-top: 8px; }
+
+  .calendar-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .calendar-header h3 { font-size: 16px; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; background: #fff; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; }
+  .calendar-grid .dow { text-align: center; font-size: 12px; font-weight: 700; color: #64748b; padding: 6px; }
+  .calendar-grid .day { min-height: 80px; border-radius: 6px; padding: 6px; font-size: 12px; background: #f8fafc; border: 1px solid #e2e8f0; }
+  .calendar-grid .day.other { opacity: .4; }
+  .calendar-grid .day.today { border-color: #3b82f6; border-width: 2px; }
+  .calendar-grid .day .num { font-weight: 700; margin-bottom: 4px; }
+  .calendar-grid .day .ev { background: #dbeafe; color: #1e40af; border-radius: 4px; padding: 2px 4px; margin-bottom: 2px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .calendar-grid .day .ev.done { background: #dcfce7; color: #166534; text-decoration: line-through; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 100; }
+  .modal { background: #fff; padding: 24px; border-radius: 12px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+  .modal h3 { font-size: 18px; margin-bottom: 16px; }
+  .modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  .checkbox-list { max-height: 150px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; }
+  .checkbox-list label { display: flex; align-items: center; gap: 8px; padding: 6px; font-size: 14px; cursor: pointer; border-radius: 6px; }
+  .checkbox-list label:hover { background: #f1f5f9; }
+  .checkbox-list input[type=checkbox] { width: auto; }
+
+  @media (max-width: 700px) { .kanban { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-card">
+    <h1>Gerenciador de Tarefas Online</h1>
+    <p class="sub">Organize projetos, tarefas e prazos em um só lugar.</p>
+    <div class="tabs">
+      <button id="tab-login" class="active">Entrar</button>
+      <button id="tab-register">Cadastrar</button>
+    </div>
+    <div id="auth-msg"></div>
+
+    <form id="login-form">
+      <div class="field"><label>E-mail</label><input type="email" id="login-email" required></div>
+      <div class="field"><label>Senha</label><input type="password" id="login-pass" required></div>
+      <button type="submit" class="btn" style="width:100%">Entrar</button>
+    </form>
+
+    <form id="register-form" class="hidden">
+      <div class="field"><label>Nome</label><input type="text" id="reg-name" required></div>
+      <div class="field"><label>E-mail</label><input type="email" id="reg-email" required></div>
+      <div class="field"><label>Senha</label><input type="password" id="reg-pass" required minlength="4"></div>
+      <button type="submit" class="btn" style="width:100%">Criar conta</button>
+    </form>
+  </div>
+</div>
+
+<div id="app-screen" class="hidden">
+  <header>
+    <h1>📋 Gerenciador de Tarefas</h1>
+    <div class="user-info">
+      <span id="user-name"></span>
+      <button class="btn btn-ghost btn-sm" onclick="app.logout()">Sair</button>
+    </div>
+  </header>
+  <main>
+    <section id="dashboard-view">
+      <div class="view-header">
+        <h2>Meus Projetos</h2>
+        <button class="btn" onclick="app.openProjectModal()">+ Novo Projeto</button>
+      </div>
+      <div id="projects-list" class="grid"></div>
+    </section>
+
+    <section id="project-view" class="hidden">
+      <div class="view-header">
+        <div>
+          <button class="btn btn-ghost btn-sm" onclick="app.backToDashboard()">← Voltar</button>
+          <h2 id="project-title" style="margin-top:8px"></h2>
+          <p id="project-meta" style="color:#64748b;font-size:14px"></p>
+        </div>
+        <div class="actions">
+          <button id="tab-kanban" class="btn" onclick="app.setView('kanban')">Kanban</button>
+          <button id="tab-calendar" class="btn btn-ghost" onclick="app.setView('calendar')">Calendário</button>
+          <button class="btn btn-ghost" onclick="app.openTaskModal()">+ Nova Tarefa</button>
+        </div>
+      </div>
+
+      <div id="kanban-view">
+        <div class="kanban" id="kanban-board">
+          <div class="column" data-status="todo">
+            <h3>A Fazer <span class="count" id="count-todo">0</span></h3>
+            <div class="task-list" id="list-todo"></div>
+          </div>
+          <div class="column" data-status="doing">
+            <h3>Em Andamento <span class="count" id="count-doing">0</span></h3>
+            <div class="task-list" id="list-doing"></div>
+          </div>
+          <div class="column" data-status="done">
+            <h3>Concluído <span class="count" id="count-done">0</span></h3>
+            <div class="task-list" id="list-done"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="calendar-view" class="hidden">
+        <div class="calendar-header">
+          <button class="btn btn-ghost btn-sm" onclick="app.calNav(-1)">← Anterior</button>
+          <h3 id="cal-title"></h3>
+          <button class="btn btn-ghost btn-sm" onclick="app.calNav(1)">Próximo →</button>
+        </div>
+        <div class="calendar-grid" id="calendar-grid"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const state = {
+  user: null, token: null,
+  projects: [], tasks: [], users: [],
+  currentProjectId: null, currentView: 'kanban',
+  calYear: new Date().getFullYear(), calMonth: new Date().getMonth()
+};
+
+async function api(path, opts = {}) {
+  opts.headers = { ...(opts.headers || {}), 'Content-Type': 'application/json' };
+  if (state.token) opts.headers['X-Token'] = state.token;
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Erro ' + res.status);
+  return data;
+}
+
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(iso) { if (!iso) return '—'; return parseDate(iso).toLocaleDateString('pt-BR'); }
+function parseDate(iso) { return iso.length === 10 ? new Date(iso + 'T00:00:00') : new Date(iso); }
+function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+function showMsg(text, type) {
+  const box = el('auth-msg');
+  box.innerHTML = `<div class="msg ${type}">${esc(text)}</div>`;
+  setTimeout(() => box.innerHTML = '', 4000);
+}
+
+function setupAuth() {
+  const tabLogin = el('tab-login'), tabRegister = el('tab-register');
+  const loginForm = el('login-form'), registerForm = el('register-form');
+  tabLogin.onclick = () => { tabLogin.classList.add('active'); tabRegister.classList.remove('active'); loginForm.classList.remove('hidden'); registerForm.classList.add('hidden'); };
+  tabRegister.onclick = () => { tabRegister.classList.add('active'); tabLogin.classList.remove('active'); registerForm.classList.remove('hidden'); loginForm.classList.add('hidden'); };
+  loginForm.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const data = await api('/api/login', { method: 'POST', body: JSON.stringify({ email: el('login-email').value.trim(), password: el('login-pass').value }) });
+      state.token = data.token;
+      state.user = { id: data.userId, name: data.name };
+      sessionStorage.setItem('gto_token', state.token);
+      sessionStorage.setItem('gto_user', JSON.stringify(state.user));
+      await showApp();
+    } catch (err) { showMsg(err.message, 'error'); }
+  };
+  registerForm.onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api('/api/register', { method: 'POST', body: JSON.stringify({ name: el('reg-name').value.trim(), email: el('reg-email').value.trim(), password: el('reg-pass').value }) });
+      showMsg('Conta criada! Faça login.', 'success');
+      tabLogin.click();
+    } catch (err) { showMsg(err.message, 'error'); }
+  };
+}
+
+async function showApp() {
+  el('auth-screen').classList.add('hidden');
+  el('app-screen').classList.remove('hidden');
+  el('user-name').textContent = state.user.name;
+  await loadUsers();
+  await renderProjects();
+}
+
+async function loadUsers() { state.users = await api('/api/users'); }
+function getUserById(id) { return state.users.find(u => u.id === id); }
+
+async function renderProjects() {
+  state.projects = await api('/api/projects');
+  const list = el('projects-list');
+  if (state.projects.length === 0) {
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1">Nenhum projeto ainda. Clique em "+ Novo Projeto".</div>`;
+    return;
+  }
+  let html = '';
+  for (const p of state.projects) {
+    const tasks = await api(`/api/projects/${p.id}/tasks`);
+    const done = tasks.filter(t => t.status === 'done').length;
+    html += `<div class="card">
+      <h3>${esc(p.name)}</h3>
+      <p>${esc(p.description || '')}</p>
+      <div class="meta">
+        <span>📅 ${fmtDate(p.deadline)}</span>
+        <span>👥 ${p.members.split(',').length} membros</span>
+        <span>✅ ${done}/${tasks.length} tarefas</span>
+      </div>
+      <div class="actions">
+        <button class="btn btn-sm" onclick="app.openProject('${p.id}')">Abrir</button>
+        <button class="btn btn-sm btn-danger" onclick="app.deleteProject('${p.id}')">Excluir</button>
+      </div>
+    </div>`;
+  }
+  list.innerHTML = html;
+}
+
+async function openProject(id) {
+  state.currentProjectId = id;
+  el('dashboard-view').classList.add('hidden');
+  el('project-view').classList.remove('hidden');
+  const p = state.projects.find(x => x.id === id);
+  el('project-title').textContent = p.name;
+  const owner = getUserById(p.ownerId);
+  el('project-meta').textContent = `Prazo: ${fmtDate(p.deadline)} • Dono: ${owner?.name || '-'} • ${p.description || ''}`;
+  await loadTasks();
+  setView('kanban');
+}
+
+async function loadTasks() { state.tasks = await api(`/api/projects/${state.currentProjectId}/tasks`); }
+
+function backToDashboard() {
+  state.currentProjectId = null;
+  el('project-view').classList.add('hidden');
+  el('dashboard-view').classList.remove('hidden');
+  renderProjects();
+}
+
+function setView(v) {
+  state.currentView = v;
+  el('kanban-view').classList.toggle('hidden', v !== 'kanban');
+  el('calendar-view').classList.toggle('hidden', v !== 'calendar');
+  el('tab-kanban').className = v === 'kanban' ? 'btn' : 'btn btn-ghost';
+  el('tab-calendar').className = v === 'calendar' ? 'btn' : 'btn btn-ghost';
+  if (v === 'kanban') renderKanban(); else renderCalendar();
+}
+
+function renderKanban() {
+  const by = { todo: [], doing: [], done: [] };
+  state.tasks.forEach(t => by[t.status]?.push(t));
+  ['todo', 'doing', 'done'].forEach(s => {
+    el(`count-${s}`).textContent = by[s].length;
+    el(`list-${s}`).innerHTML = by[s].map(renderTaskCard).join('');
+  });
+  document.querySelectorAll('.task').forEach(elm => {
+    elm.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', elm.dataset.id); elm.classList.add('dragging'); });
+    elm.addEventListener('dragend', () => elm.classList.remove('dragging'));
+  });
+}
+
+function renderTaskCard(t) {
+  const a = t.assigneeId ? getUserById(t.assigneeId) : null;
+  const isDone = t.status === 'done';
+  return `<div class="task" draggable="true" data-id="${t.id}">
+    <h4 style="${isDone ? 'text-decoration:line-through;color:#94a3b8' : ''}">${esc(t.title)}</h4>
+    ${t.description ? `<div class="desc">${esc(t.description)}</div>` : ''}
+    <div class="meta">
+      ${a ? `<span>👤 ${esc(a.name)}</span>` : ''}
+      ${t.deadline ? `<span class="deadline">📅 ${fmtDate(t.deadline)}</span>` : ''}
+    </div>
+    <div class="task-actions">
+      ${t.status !== 'done' ? `<button class="btn btn-sm" onclick="app.completeTask('${t.id}')">Concluir</button>` : ''}
+      <button class="btn btn-sm btn-danger" onclick="app.deleteTask('${t.id}')">Excluir</button>
+    </div>
+  </div>`;
+}
+
+async function completeTask(id) {
+  await api(`/api/tasks/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }) });
+  await loadTasks(); renderKanban();
+}
+async function deleteTask(id) {
+  if (!confirm('Excluir tarefa?')) return;
+  await api(`/api/tasks/${id}`, { method: 'DELETE' });
+  await loadTasks(); renderKanban();
+}
+
+function renderCalendar() {
+  const { calYear, calMonth } = state;
+  const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  el('cal-title').textContent = `${months[calMonth]} ${calYear}`;
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  let cells = '';
+  ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].forEach(d => cells += `<div class="dow">${d}</div>`);
+  const total = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+  for (let i = 0; i < total; i++) {
+    const dayNum = i - firstDay + 1;
+    let cellDate, other = false, displayNum;
+    if (dayNum < 1) { displayNum = daysInPrev + dayNum; cellDate = new Date(calYear, calMonth - 1, displayNum); other = true; }
+    else if (dayNum > daysInMonth) { displayNum = dayNum - daysInMonth; cellDate = new Date(calYear, calMonth + 1, displayNum); other = true; }
+    else { displayNum = dayNum; cellDate = new Date(calYear, calMonth, dayNum); }
+    const isToday = cellDate.getTime() === today.getTime();
+    const dayTasks = state.tasks.filter(t => t.deadline && sameDay(parseDate(t.deadline), cellDate));
+    cells += `<div class="day ${other ? 'other' : ''} ${isToday ? 'today' : ''}">
+      <div class="num">${displayNum}</div>
+      ${dayTasks.map(t => `<div class="ev ${t.status === 'done' ? 'done' : ''}" title="${esc(t.title)}">${esc(t.title)}</div>`).join('')}
+    </div>`;
+  }
+  el('calendar-grid').innerHTML = cells;
+}
+
+function calNav(dir) {
+  state.calMonth += dir;
+  if (state.calMonth < 0) { state.calMonth = 11; state.calYear--; }
+  if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
+  renderCalendar();
+}
+
+function openModal(html) {
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay'; overlay.id = 'modal-overlay';
+  overlay.innerHTML = `<div class="modal">${html}</div>`;
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  document.body.appendChild(overlay);
+}
+function closeModal() { const m = el('modal-overlay'); if (m) m.remove(); }
+
+function openProjectModal() {
+  const others = state.users.filter(u => u.id !== state.user.id);
+  const membersHtml = others.length
+    ? others.map(u => `<label><input type="checkbox" value="${u.id}"> ${esc(u.name)} (${esc(u.email)})</label>`).join('')
+    : '<p style="color:#94a3b8;font-size:13px;padding:8px">Nenhum outro usuário cadastrado ainda.</p>';
+  openModal(`
+    <h3>Novo Projeto</h3>
+    <div class="field"><label>Nome do projeto</label><input id="m-proj-name" required></div>
+    <div class="field"><label>Descrição</label><textarea id="m-proj-desc" rows="2"></textarea></div>
+    <div class="field"><label>Prazo</label><input type="date" id="m-proj-deadline" required></div>
+    <div class="field"><label>Membros (além de você)</label><div class="checkbox-list">${membersHtml}</div></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="app.closeModal()">Cancelar</button>
+      <button class="btn" onclick="app.saveProject()">Criar</button>
+    </div>
+  `);
+}
+
+async function saveProject() {
+  const name = el('m-proj-name').value.trim();
+  const desc = el('m-proj-desc').value.trim();
+  const deadline = el('m-proj-deadline').value;
+  if (!name || !deadline) return alert('Preencha nome e prazo.');
+  const members = [...document.querySelectorAll('.checkbox-list input:checked')].map(i => i.value).join(',');
+  await api('/api/projects', { method: 'POST', body: JSON.stringify({ name, description: desc, deadline, members }) });
+  closeModal();
+  await renderProjects();
+}
+
+async function deleteProject(id) {
+  if (!confirm('Excluir projeto e todas as suas tarefas?')) return;
+  await api(`/api/projects/${id}`, { method: 'DELETE' });
+  await renderProjects();
+}
+
+function openTaskModal() {
+  const project = state.projects.find(p => p.id === state.currentProjectId);
+  const membersHtml = project.members.split(',').map(id => {
+    const u = getUserById(id);
+    return u ? `<option value="${u.id}">${esc(u.name)}</option>` : '';
+  }).join('');
+  openModal(`
+    <h3>Nova Tarefa</h3>
+    <div class="field"><label>Título</label><input id="m-task-title" required></div>
+    <div class="field"><label>Descrição</label><textarea id="m-task-desc" rows="2"></textarea></div>
+    <div class="field"><label>Responsável</label><select id="m-task-assignee"><option value="">— Sem responsável —</option>${membersHtml}</select></div>
+    <div class="field"><label>Prazo</label><input type="date" id="m-task-deadline"></div>
+    <div class="actions">
+      <button class="btn btn-ghost" onclick="app.closeModal()">Cancelar</button>
+      <button class="btn" onclick="app.saveTask()">Criar</button>
+    </div>
+  `);
+}
+
+async function saveTask() {
+  const title = el('m-task-title').value.trim();
+  if (!title) return alert('Informe o título.');
+  await api('/api/tasks', { method: 'POST', body: JSON.stringify({
+    projectId: state.currentProjectId,
+    title,
+    description: el('m-task-desc').value.trim(),
+    assigneeId: el('m-task-assignee').value || '',
+    deadline: el('m-task-deadline').value || ''
+  }) });
+  closeModal();
+  await loadTasks(); renderKanban();
+}
+
+function logout() {
+  sessionStorage.clear();
+  state.token = null; state.user = null;
+  location.reload();
+}
+
+function setupKanbanDnD() {
+  const board = el('kanban-board');
+  board.addEventListener('dragover', e => e.preventDefault());
+  board.addEventListener('drop', async e => {
+    e.preventDefault();
+    const taskId = e.dataTransfer.getData('text/plain');
+    const col = e.target.closest('.column');
+    if (!col || !taskId) return;
+    await api(`/api/tasks/${taskId}`, { method: 'PATCH', body: JSON.stringify({ status: col.dataset.status }) });
+    await loadTasks(); renderKanban();
+  });
+}
+
+window.app = { logout, openProject, backToDashboard, setView, completeTask, deleteTask, deleteProject, openProjectModal, saveProject, openTaskModal, saveTask, closeModal, calNav };
+
+(async function init() {
+  setupAuth();
+  setupKanbanDnD();
+  const token = sessionStorage.getItem('gto_token');
+  const user = sessionStorage.getItem('gto_user');
+  if (token && user) {
+    state.token = token; state.user = JSON.parse(user);
+    try { await showApp(); } catch { sessionStorage.clear(); }
+  }
+})();
+</script>
+</body>
+</html>
