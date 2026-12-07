@@ -16,7 +16,7 @@ O sistema foi criado para atender a uma demanda de gestão de projetos e tarefas
 - **Backend:** Java (JDK 25+) utilizando a API nativa `com.sun.net.httpserver` (sem frameworks externos).
 - **Frontend:** HTML5, CSS3 e JavaScript (Vanilla).
 - **Persistência de Dados:** Arquivos de texto (`.txt`) gerados automaticamente na pasta `/data`.
-- **Gestão do Projeto:** Trello (Kanban) e GitHub.
+- **Gestão do Projeto:** Trello ( https://trello.com/invite/b/6b16d8bd00558f7dba2fc623/ATTI31eb01465d4dc85c5ee93b8246f1618d1D8B1C91/projeto-integrador-iiib ) (Kanban) e GitHub.
 
 ## 🚀 Como Executar o Projeto (Localmente)
 Como o backend é feito em Java, o projeto **não roda diretamente no GitHub Pages**. Para testar, você precisa ter o **JDK instalado** (versão 17 ou superior).
