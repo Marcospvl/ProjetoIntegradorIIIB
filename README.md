@@ -1,6 +1,6 @@
 # 📋 Sistema Gerenciador de Tarefas Online
 
-Projeto desenvolvido para a disciplina de **Projeto Integrador III (Extensão Universitária)**.
+Projeto desenvolvido para a disciplina de **Projeto Integrador IIIB**.
 
 ## 📖 Sobre o Projeto
 O sistema foi criado para atender a uma demanda de gestão de projetos e tarefas da **Associação Comunitária Vila Esperança** (estudo de caso). A ONG enfrentava problemas com perda de prazos e falta de controle das atividades realizadas via WhatsApp e cadernos. A solução centraliza essas informações em uma plataforma web simples e intuitiva.
